@@ -1,0 +1,9 @@
+-- WebShield database schema placeholder (Neon Postgres)
+-- Planned tables from docs/PLAN.md:
+--   users
+--   scans
+--   scan_findings
+--   scam_reports
+--   blacklist_domains
+--   rate_limits
+-- SQL definitions will be added in Milestone 1.

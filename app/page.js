@@ -1,5 +1,6 @@
 import Link from "next/link";
 import QuickScanBox from "@/components/QuickScanBox";
+import ScamRiskChecker from "@/components/ScamRiskChecker";
 import FeatureCard from "@/components/FeatureCard";
 import StepCard from "@/components/StepCard";
 
@@ -219,6 +220,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Scam Risk Scoring Section */}
+      <ScamRiskChecker />
 
       {/* Features Section */}
       <section

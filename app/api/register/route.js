@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import { registerUser } from "@/lib/registerUser";
 import { findByEmail, saveUser, isDatabaseConfigured } from "@/lib/db";
-import { hashPassword } from "@/lib/auth";
+import {
+  hashPassword,
+  signSessionToken,
+  isAuthSecretConfigured,
+  SESSION_COOKIE_NAME,
+  getSessionCookieOptions,
+} from "@/lib/auth";
 
 export async function POST(request) {
   let body;
@@ -41,7 +47,23 @@ export async function POST(request) {
       });
     }
 
-    return NextResponse.json(result, { status: 201 });
+    // Automatically sign in the newly registered user when JWT_SECRET is set
+    // so gated UI and protected routes unlock immediately without a refresh.
+    if (isAuthSecretConfigured()) {
+      const sessionToken = await signSessionToken(result.user);
+      const response = NextResponse.json(
+        { ...result, authenticated: true },
+        { status: 201 }
+      );
+      response.cookies.set(
+        SESSION_COOKIE_NAME,
+        sessionToken,
+        getSessionCookieOptions()
+      );
+      return response;
+    }
+
+    return NextResponse.json({ ...result, authenticated: false }, { status: 201 });
   } catch (error) {
     if (error?.code === "23505") {
       const message = "An account with this email already exists.";

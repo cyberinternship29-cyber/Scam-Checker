@@ -5,7 +5,22 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 
-export default function LoginForm() {
+function getSafeNextFromLocation() {
+  if (typeof window === "undefined") {
+    return "/";
+  }
+  const next = new URLSearchParams(window.location.search).get("next");
+  if (next && next.startsWith("/") && !next.startsWith("//")) {
+    return next;
+  }
+  return "/";
+}
+
+export default function LoginForm({
+  embedded = false,
+  onSuccess,
+  onSwitchMode,
+}) {
   const router = useRouter();
   const { setUser } = useAuth();
   const [email, setEmail] = useState("");
@@ -39,7 +54,13 @@ export default function LoginForm() {
       }
 
       setUser(data.user);
-      router.push("/");
+
+      if (typeof onSuccess === "function") {
+        onSuccess(data.user);
+        return;
+      }
+
+      router.push(getSafeNextFromLocation());
     } catch {
       setFormError("Network error. Please check your connection and try again.");
     } finally {
@@ -47,12 +68,14 @@ export default function LoginForm() {
     }
   }
 
+  const formClassName = embedded
+    ? ""
+    : "rounded-2xl border border-slate-800 bg-slate-900/90 p-6 shadow-[0_0_40px_rgba(16,185,129,0.06)] sm:p-8";
+
+  const idPrefix = embedded ? "modal-login" : "login";
+
   return (
-    <form
-      onSubmit={handleSubmit}
-      noValidate
-      className="rounded-2xl border border-slate-800 bg-slate-900/90 p-6 shadow-[0_0_40px_rgba(16,185,129,0.06)] sm:p-8"
-    >
+    <form onSubmit={handleSubmit} noValidate className={formClassName}>
       {formError && !Object.keys(fieldErrors).length && (
         <div
           role="alert"
@@ -62,16 +85,16 @@ export default function LoginForm() {
         </div>
       )}
 
-      <div className="space-y-5">
+      <div className="space-y-4">
         <div>
           <label
-            htmlFor="login-email"
+            htmlFor={`${idPrefix}-email`}
             className="block text-sm font-medium text-slate-200"
           >
             Email
           </label>
           <input
-            id="login-email"
+            id={`${idPrefix}-email`}
             name="email"
             type="email"
             autoComplete="email"
@@ -85,7 +108,7 @@ export default function LoginForm() {
             }}
             placeholder="you@example.com"
             aria-invalid={Boolean(fieldErrors.email)}
-            aria-describedby={fieldErrors.email ? "login-email-error" : undefined}
+            aria-describedby={fieldErrors.email ? `${idPrefix}-email-error` : undefined}
             className={`mt-1.5 w-full rounded-xl border bg-slate-950/80 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none ${
               fieldErrors.email
                 ? "border-rose-500/70 focus:border-rose-400"
@@ -94,7 +117,7 @@ export default function LoginForm() {
           />
           {fieldErrors.email && (
             <p
-              id="login-email-error"
+              id={`${idPrefix}-email-error`}
               role="alert"
               className="mt-1.5 text-xs font-medium text-rose-400"
             >
@@ -105,13 +128,13 @@ export default function LoginForm() {
 
         <div>
           <label
-            htmlFor="login-password"
+            htmlFor={`${idPrefix}-password`}
             className="block text-sm font-medium text-slate-200"
           >
             Password
           </label>
           <input
-            id="login-password"
+            id={`${idPrefix}-password`}
             name="password"
             type="password"
             autoComplete="current-password"
@@ -126,7 +149,7 @@ export default function LoginForm() {
             placeholder="Enter your password"
             aria-invalid={Boolean(fieldErrors.password)}
             aria-describedby={
-              fieldErrors.password ? "login-password-error" : undefined
+              fieldErrors.password ? `${idPrefix}-password-error` : undefined
             }
             className={`mt-1.5 w-full rounded-xl border bg-slate-950/80 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none ${
               fieldErrors.password
@@ -136,7 +159,7 @@ export default function LoginForm() {
           />
           {fieldErrors.password && (
             <p
-              id="login-password-error"
+              id={`${idPrefix}-password-error`}
               role="alert"
               className="mt-1.5 text-xs font-medium text-rose-400"
             >
@@ -156,12 +179,22 @@ export default function LoginForm() {
 
       <p className="mt-5 text-center text-sm text-slate-400">
         New to WebShield?{" "}
-        <Link
-          href="/register"
-          className="font-semibold text-emerald-400 transition hover:text-emerald-300"
-        >
-          Create an account
-        </Link>
+        {typeof onSwitchMode === "function" ? (
+          <button
+            type="button"
+            onClick={onSwitchMode}
+            className="font-semibold text-emerald-400 transition hover:text-emerald-300"
+          >
+            Create an account
+          </button>
+        ) : (
+          <Link
+            href="/register"
+            className="font-semibold text-emerald-400 transition hover:text-emerald-300"
+          >
+            Create an account
+          </Link>
+        )}
       </p>
     </form>
   );

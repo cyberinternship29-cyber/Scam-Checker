@@ -4,18 +4,19 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BrandMark from "@/components/BrandMark";
+import ProtectedActionLink from "@/components/ProtectedActionLink";
 import { useAuth } from "@/components/AuthProvider";
 
 const NAV_LINKS = [
-  { href: "/#features", label: "Features" },
-  { href: "/#how-it-works", label: "How It Works" },
-  { href: "/dashboard", label: "Analytics" },
-  { href: "/history", label: "History" },
+  { href: "/#features", label: "Features", protected: false },
+  { href: "/#how-it-works", label: "How It Works", protected: false },
+  { href: "/dashboard", label: "Analytics", protected: true },
+  { href: "/history", label: "History", protected: true },
 ];
 
 export default function Navbar() {
   const router = useRouter();
-  const { user, loading, logout } = useAuth();
+  const { user, loading, logout, openAuthModal } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -50,15 +51,27 @@ export default function Navbar() {
           aria-label="Primary navigation"
           className="hidden items-center gap-6 md:flex"
         >
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="text-sm font-medium text-slate-300 transition hover:text-emerald-400"
-            >
-              {link.label}
-            </Link>
-          ))}
+          {NAV_LINKS.map((link) =>
+            link.protected ? (
+              <ProtectedActionLink
+                key={link.href}
+                href={link.href}
+                showLock
+                message="Please log in or register to access this tool."
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 transition hover:text-emerald-400"
+              >
+                {link.label}
+              </ProtectedActionLink>
+            ) : (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="text-sm font-medium text-slate-300 transition hover:text-emerald-400"
+              >
+                {link.label}
+              </Link>
+            )
+          )}
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
@@ -83,12 +96,24 @@ export default function Navbar() {
             <>
               <Link
                 href="/login"
+                onClick={(event) => {
+                  event.preventDefault();
+                  openAuthModal("login", {
+                    message: "Log in to access WebShield scanning and analytics.",
+                  });
+                }}
                 className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-300 transition hover:text-white"
               >
                 Log In
               </Link>
               <Link
                 href="/register"
+                onClick={(event) => {
+                  event.preventDefault();
+                  openAuthModal("register", {
+                    message: "Create an account to unlock WebShield scanning and analytics.",
+                  });
+                }}
                 className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-1.5 text-sm font-medium text-slate-100 transition hover:border-emerald-500/60 hover:text-emerald-300"
               >
                 Register
@@ -96,8 +121,10 @@ export default function Navbar() {
             </>
           ) : null}
 
-          <Link
+          <ProtectedActionLink
             href="/tool"
+            showLock
+            message="Please log in or register to run a website scan."
             className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 shadow-[0_0_20px_rgba(16,185,129,0.25)] transition hover:bg-emerald-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
           >
             Start Scan
@@ -114,7 +141,7 @@ export default function Navbar() {
               <path d="M5 12h14" />
               <path d="m12 5 7 7-7 7" />
             </svg>
-          </Link>
+          </ProtectedActionLink>
         </div>
 
         <button
@@ -163,16 +190,29 @@ export default function Navbar() {
           className="border-t border-slate-800 bg-slate-950 px-4 pb-5 pt-3 md:hidden"
         >
           <div className="flex flex-col gap-1">
-            {NAV_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-slate-900 hover:text-emerald-400"
-                onClick={() => setMenuOpen(false)}
-              >
-                {link.label}
-              </Link>
-            ))}
+            {NAV_LINKS.map((link) =>
+              link.protected ? (
+                <ProtectedActionLink
+                  key={link.href}
+                  href={link.href}
+                  showLock
+                  onNavigate={() => setMenuOpen(false)}
+                  message="Please log in or register to access this tool."
+                  className="inline-flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-slate-900 hover:text-emerald-400"
+                >
+                  {link.label}
+                </ProtectedActionLink>
+              ) : (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-slate-900 hover:text-emerald-400"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {link.label}
+                </Link>
+              )
+            )}
 
             <div className="my-2 border-t border-slate-800" />
 
@@ -196,24 +236,38 @@ export default function Navbar() {
                 <Link
                   href="/login"
                   className="rounded-lg border border-slate-700 px-3 py-2.5 text-center text-sm font-medium text-slate-200 transition hover:border-emerald-500/50 hover:text-emerald-300"
-                  onClick={() => setMenuOpen(false)}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    setMenuOpen(false);
+                    openAuthModal("login", {
+                      message: "Log in to access WebShield scanning and analytics.",
+                    });
+                  }}
                 >
                   Log In
                 </Link>
                 <Link
                   href="/register"
                   className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-center text-sm font-medium text-white transition hover:border-emerald-500/50 hover:text-emerald-300"
-                  onClick={() => setMenuOpen(false)}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    setMenuOpen(false);
+                    openAuthModal("register", {
+                      message: "Create an account to unlock WebShield scanning and analytics.",
+                    });
+                  }}
                 >
                   Register
                 </Link>
               </div>
             ) : null}
 
-            <Link
+            <ProtectedActionLink
               href="/tool"
+              showLock
+              onNavigate={() => setMenuOpen(false)}
+              message="Please log in or register to run a website scan."
               className="mt-2 inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
-              onClick={() => setMenuOpen(false)}
             >
               Start Scan
               <svg
@@ -229,7 +283,7 @@ export default function Navbar() {
                 <path d="M5 12h14" />
                 <path d="m12 5 7 7-7 7" />
               </svg>
-            </Link>
+            </ProtectedActionLink>
           </div>
         </nav>
       )}

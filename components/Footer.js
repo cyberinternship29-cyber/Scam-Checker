@@ -1,13 +1,14 @@
 import Link from "next/link";
 import BrandMark from "@/components/BrandMark";
+import ProtectedActionLink from "@/components/ProtectedActionLink";
 
 const FOOTER_LINKS = [
-  { href: "/#features", label: "Features" },
-  { href: "/#how-it-works", label: "How It Works" },
-  { href: "/tool", label: "Scanner Tool" },
-  { href: "/dashboard", label: "Analytics" },
-  { href: "/history", label: "History" },
-  { href: "/login", label: "Sign In" },
+  { href: "/#features", label: "Features", protected: false },
+  { href: "/#how-it-works", label: "How It Works", protected: false },
+  { href: "/tool", label: "Scanner Tool", protected: true },
+  { href: "/dashboard", label: "Analytics", protected: true },
+  { href: "/history", label: "History", protected: true },
+  { href: "/login", label: "Sign In", protected: false },
 ];
 
 export default function Footer() {
@@ -36,15 +37,27 @@ export default function Footer() {
             aria-label="Footer navigation"
             className="flex flex-wrap gap-x-6 gap-y-3"
           >
-            {FOOTER_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="text-sm font-medium text-slate-300 transition hover:text-emerald-400"
-              >
-                {link.label}
-              </Link>
-            ))}
+            {FOOTER_LINKS.map((link) =>
+              link.protected ? (
+                <ProtectedActionLink
+                  key={link.href}
+                  href={link.href}
+                  showLock
+                  message="Please log in or register to access this tool."
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 transition hover:text-emerald-400"
+                >
+                  {link.label}
+                </ProtectedActionLink>
+              ) : (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="text-sm font-medium text-slate-300 transition hover:text-emerald-400"
+                >
+                  {link.label}
+                </Link>
+              )
+            )}
           </nav>
         </div>
 

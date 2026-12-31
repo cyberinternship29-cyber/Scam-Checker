@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { Lock } from "lucide-react";
 import { checkScamRisk, MAX_INPUT_LENGTH } from "@/lib";
+import { useAuth } from "@/components/AuthProvider";
+
+const GATE_MESSAGE = "Please log in or register to continue.";
 
 const VERDICT_STYLES = {
   low: {
@@ -25,15 +29,29 @@ const VERDICT_STYLES = {
 };
 
 export default function ScamRiskChecker() {
+  const { user, loading, openAuthModal } = useAuth();
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
 
+  const isLocked = loading || !user;
   const isOverLimit = input.length > MAX_INPUT_LENGTH;
   const verdictStyle = result ? VERDICT_STYLES[result.verdict] : null;
 
+  function promptLogin(mode = "login") {
+    openAuthModal(mode, {
+      message: GATE_MESSAGE,
+    });
+  }
+
   function handleSubmit(event) {
     event.preventDefault();
+
+    if (isLocked) {
+      promptLogin("login");
+      return;
+    }
+
     const outcome = checkScamRisk(input);
 
     if ("error" in outcome) {
@@ -77,6 +95,31 @@ export default function ScamRiskChecker() {
           noValidate
           className="mt-8 rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-[0_0_40px_rgba(16,185,129,0.05)] sm:p-6"
         >
+          {!loading && isLocked && (
+            <div className="mb-4 flex flex-col gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2.5 text-sm text-amber-200">
+                <Lock className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+                <span>{GATE_MESSAGE}</span>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => promptLogin("login")}
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:border-emerald-500/60 hover:text-emerald-300"
+                >
+                  Log In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => promptLogin("register")}
+                  className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
+                >
+                  Register
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center justify-between gap-4">
             <label
               htmlFor="scam-risk-input"
@@ -99,16 +142,31 @@ export default function ScamRiskChecker() {
             id="scam-risk-input"
             name="message"
             rows={5}
+            readOnly={isLocked}
             value={input}
+            title={isLocked ? GATE_MESSAGE : undefined}
+            onClick={() => {
+              if (isLocked) promptLogin("login");
+            }}
             onChange={(event) => {
+              if (isLocked) {
+                promptLogin("login");
+                return;
+              }
               setInput(event.target.value);
               if (error) setError("");
             }}
-            placeholder="Example: URGENT: Your account is suspended. Share your OTP or verify now at http://paypa1-verify.bit.ly/login"
-            className={`mt-2.5 w-full resize-y rounded-xl border bg-slate-950/80 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none sm:text-base ${
-              isOverLimit
-                ? "border-rose-500/70 focus:border-rose-400"
-                : "border-slate-700/80 focus:border-emerald-500/70"
+            placeholder={
+              isLocked
+                ? "Please log in or register to analyze suspicious text or links."
+                : "Example: URGENT: Your account is suspended. Share your OTP or verify now at http://paypa1-verify.bit.ly/login"
+            }
+            className={`mt-2.5 w-full resize-y rounded-xl border bg-slate-950/80 px-4 py-3 text-sm placeholder:text-slate-500 focus:outline-none sm:text-base ${
+              isLocked
+                ? "cursor-pointer border-slate-800 text-slate-400"
+                : isOverLimit
+                  ? "border-rose-500/70 text-white focus:border-rose-400"
+                  : "border-slate-700/80 text-white focus:border-emerald-500/70"
             }`}
           />
 
@@ -117,7 +175,7 @@ export default function ScamRiskChecker() {
               Runs locally in your browser with no external API or AI calls.
             </p>
             <div className="flex items-center gap-2.5">
-              {(input || result || error) && (
+              {!isLocked && (input || result || error) && (
                 <button
                   type="button"
                   onClick={handleClear}
@@ -128,8 +186,14 @@ export default function ScamRiskChecker() {
               )}
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-6 py-2.5 text-sm font-semibold text-slate-950 shadow-[0_0_20px_rgba(16,185,129,0.2)] transition hover:bg-emerald-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+                title={isLocked ? GATE_MESSAGE : undefined}
+                className={`inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 ${
+                  isLocked
+                    ? "border border-slate-700 bg-slate-800 text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300"
+                    : "bg-emerald-500 text-slate-950 shadow-[0_0_20px_rgba(16,185,129,0.2)] hover:bg-emerald-400"
+                }`}
               >
+                {isLocked && <Lock className="h-4 w-4" aria-hidden="true" />}
                 Analyze
               </button>
             </div>

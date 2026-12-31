@@ -2,8 +2,27 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/components/AuthProvider";
 
-export default function RegisterForm() {
+function getSafeNextFromLocation() {
+  if (typeof window === "undefined") {
+    return "/";
+  }
+  const next = new URLSearchParams(window.location.search).get("next");
+  if (next && next.startsWith("/") && !next.startsWith("//")) {
+    return next;
+  }
+  return "/";
+}
+
+export default function RegisterForm({
+  embedded = false,
+  onSuccess,
+  onSwitchMode,
+}) {
+  const router = useRouter();
+  const { setUser } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -22,6 +41,7 @@ export default function RegisterForm() {
       const response = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify({
           email,
           password,
@@ -39,8 +59,22 @@ export default function RegisterForm() {
         return;
       }
 
-      setCreatedUser(data.user);
       setPassword("");
+
+      // If /api/register created a session cookie, unlock the app immediately.
+      if (data.authenticated && data.user) {
+        setUser(data.user);
+
+        if (typeof onSuccess === "function") {
+          onSuccess(data.user);
+          return;
+        }
+
+        router.push(getSafeNextFromLocation());
+        return;
+      }
+
+      setCreatedUser(data.user);
     } catch {
       setFormError("Network error. Please check your connection and try again.");
     } finally {
@@ -48,9 +82,21 @@ export default function RegisterForm() {
     }
   }
 
+  const cardClassName = embedded
+    ? ""
+    : "rounded-2xl border border-slate-800 bg-slate-900/90 p-6 shadow-[0_0_40px_rgba(16,185,129,0.06)] sm:p-8";
+
+  const idPrefix = embedded ? "modal-register" : "register";
+
   if (createdUser) {
     return (
-      <div className="rounded-2xl border border-emerald-500/40 bg-slate-900/90 p-6 shadow-[0_0_40px_rgba(16,185,129,0.08)] sm:p-8">
+      <div
+        className={
+          embedded
+            ? "py-2"
+            : "rounded-2xl border border-emerald-500/40 bg-slate-900/90 p-6 shadow-[0_0_40px_rgba(16,185,129,0.08)] sm:p-8"
+        }
+      >
         <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-emerald-400">
           <svg
             viewBox="0 0 24 24"
@@ -85,29 +131,37 @@ export default function RegisterForm() {
         </dl>
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link
-            href="/login"
-            className="inline-flex flex-1 items-center justify-center rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
-          >
-            Go to Log In
-          </Link>
-          <Link
-            href="/"
-            className="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-700 px-5 py-2.5 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:text-white"
-          >
-            Back Home
-          </Link>
+          {typeof onSwitchMode === "function" ? (
+            <button
+              type="button"
+              onClick={onSwitchMode}
+              className="inline-flex flex-1 items-center justify-center rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
+            >
+              Go to Log In
+            </button>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="inline-flex flex-1 items-center justify-center rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
+              >
+                Go to Log In
+              </Link>
+              <Link
+                href="/"
+                className="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-700 px-5 py-2.5 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:text-white"
+              >
+                Back Home
+              </Link>
+            </>
+          )}
         </div>
       </div>
     );
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      noValidate
-      className="rounded-2xl border border-slate-800 bg-slate-900/90 p-6 shadow-[0_0_40px_rgba(16,185,129,0.06)] sm:p-8"
-    >
+    <form onSubmit={handleSubmit} noValidate className={cardClassName}>
       {formError && !Object.keys(fieldErrors).length && (
         <div
           role="alert"
@@ -117,16 +171,16 @@ export default function RegisterForm() {
         </div>
       )}
 
-      <div className="space-y-5">
+      <div className="space-y-4">
         <div>
           <label
-            htmlFor="register-email"
+            htmlFor={`${idPrefix}-email`}
             className="block text-sm font-medium text-slate-200"
           >
             Email
           </label>
           <input
-            id="register-email"
+            id={`${idPrefix}-email`}
             name="email"
             type="email"
             autoComplete="email"
@@ -140,7 +194,9 @@ export default function RegisterForm() {
             }}
             placeholder="you@example.com"
             aria-invalid={Boolean(fieldErrors.email)}
-            aria-describedby={fieldErrors.email ? "register-email-error" : undefined}
+            aria-describedby={
+              fieldErrors.email ? `${idPrefix}-email-error` : undefined
+            }
             className={`mt-1.5 w-full rounded-xl border bg-slate-950/80 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none ${
               fieldErrors.email
                 ? "border-rose-500/70 focus:border-rose-400"
@@ -149,7 +205,7 @@ export default function RegisterForm() {
           />
           {fieldErrors.email && (
             <p
-              id="register-email-error"
+              id={`${idPrefix}-email-error`}
               role="alert"
               className="mt-1.5 text-xs font-medium text-rose-400"
             >
@@ -160,13 +216,13 @@ export default function RegisterForm() {
 
         <div>
           <label
-            htmlFor="register-password"
+            htmlFor={`${idPrefix}-password`}
             className="block text-sm font-medium text-slate-200"
           >
             Password
           </label>
           <input
-            id="register-password"
+            id={`${idPrefix}-password`}
             name="password"
             type="password"
             autoComplete="new-password"
@@ -181,7 +237,7 @@ export default function RegisterForm() {
             placeholder="At least 8 characters with letters and numbers"
             aria-invalid={Boolean(fieldErrors.password)}
             aria-describedby={
-              fieldErrors.password ? "register-password-error" : undefined
+              fieldErrors.password ? `${idPrefix}-password-error` : undefined
             }
             className={`mt-1.5 w-full rounded-xl border bg-slate-950/80 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none ${
               fieldErrors.password
@@ -191,7 +247,7 @@ export default function RegisterForm() {
           />
           {fieldErrors.password && (
             <p
-              id="register-password-error"
+              id={`${idPrefix}-password-error`}
               role="alert"
               className="mt-1.5 text-xs font-medium text-rose-400"
             >
@@ -203,7 +259,7 @@ export default function RegisterForm() {
         <div>
           <div className="flex items-center justify-between gap-2">
             <label
-              htmlFor="register-display-name"
+              htmlFor={`${idPrefix}-display-name`}
               className="block text-sm font-medium text-slate-200"
             >
               Display Name
@@ -211,7 +267,7 @@ export default function RegisterForm() {
             <span className="text-xs text-slate-500">Optional</span>
           </div>
           <input
-            id="register-display-name"
+            id={`${idPrefix}-display-name`}
             name="displayName"
             type="text"
             autoComplete="name"
@@ -226,7 +282,7 @@ export default function RegisterForm() {
             aria-invalid={Boolean(fieldErrors.displayName)}
             aria-describedby={
               fieldErrors.displayName
-                ? "register-display-name-error"
+                ? `${idPrefix}-display-name-error`
                 : undefined
             }
             className={`mt-1.5 w-full rounded-xl border bg-slate-950/80 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none ${
@@ -237,7 +293,7 @@ export default function RegisterForm() {
           />
           {fieldErrors.displayName && (
             <p
-              id="register-display-name-error"
+              id={`${idPrefix}-display-name-error`}
               role="alert"
               className="mt-1.5 text-xs font-medium text-rose-400"
             >
@@ -257,12 +313,22 @@ export default function RegisterForm() {
 
       <p className="mt-5 text-center text-sm text-slate-400">
         Already have an account?{" "}
-        <Link
-          href="/login"
-          className="font-semibold text-emerald-400 transition hover:text-emerald-300"
-        >
-          Log In
-        </Link>
+        {typeof onSwitchMode === "function" ? (
+          <button
+            type="button"
+            onClick={onSwitchMode}
+            className="font-semibold text-emerald-400 transition hover:text-emerald-300"
+          >
+            Log In
+          </button>
+        ) : (
+          <Link
+            href="/login"
+            className="font-semibold text-emerald-400 transition hover:text-emerald-300"
+          >
+            Log In
+          </Link>
+        )}
       </p>
     </form>
   );

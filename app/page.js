@@ -1,8 +1,9 @@
-import Link from "next/link";
 import QuickScanBox from "@/components/QuickScanBox";
 import ScamRiskChecker from "@/components/ScamRiskChecker";
 import FeatureCard from "@/components/FeatureCard";
 import StepCard from "@/components/StepCard";
+import HeroAuthButtons from "@/components/HeroAuthButtons";
+import ProtectedActionLink from "@/components/ProtectedActionLink";
 
 const FEATURES = [
   {
@@ -165,13 +166,17 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="mt-10">
+          <HeroAuthButtons />
+
+          <div className="mt-8">
             <QuickScanBox />
           </div>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
-            <Link
+            <ProtectedActionLink
               href="/tool"
+              showLock
+              message="Please log in or register to run a website scan."
               className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/50 bg-emerald-500/10 px-6 py-3 text-sm font-semibold text-emerald-300 transition hover:bg-emerald-500/20 hover:text-emerald-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
             >
               Start Scan
@@ -188,13 +193,15 @@ export default function HomePage() {
                 <path d="M5 12h14" />
                 <path d="m12 5 7 7-7 7" />
               </svg>
-            </Link>
-            <Link
+            </ProtectedActionLink>
+            <ProtectedActionLink
               href="/dashboard"
+              showLock
+              message="Please log in or register to view analytics."
               className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/70 px-6 py-3 text-sm font-semibold text-slate-200 transition hover:border-slate-500 hover:text-white"
             >
               View Analytics
-            </Link>
+            </ProtectedActionLink>
           </div>
 
           <div
@@ -275,8 +282,10 @@ export default function HomePage() {
           </div>
 
           <div className="mt-12 text-center">
-            <Link
+            <ProtectedActionLink
               href="/tool"
+              showLock
+              message="Please log in or register to run a website scan."
               className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-7 py-3.5 text-sm font-semibold text-slate-950 shadow-[0_0_24px_rgba(16,185,129,0.28)] transition hover:bg-emerald-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 sm:text-base"
             >
               Start Scan Now
@@ -293,7 +302,7 @@ export default function HomePage() {
                 <path d="M5 12h14" />
                 <path d="m12 5 7 7-7 7" />
               </svg>
-            </Link>
+            </ProtectedActionLink>
           </div>
         </div>
       </section>
